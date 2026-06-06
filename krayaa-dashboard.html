@@ -1,0 +1,1385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Krayaa · Project Dashboard</title>
+  <style>
+    /* ─── Reset & Base ─────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      /* Notion-style B&W palette */
+      --bg:        #ffffff;
+      --surface:   #f7f7f5;
+      --card:      #ffffff;
+      --border:    #e8e8e5;
+      --border2:   #d3d3cf;
+      --accent:    #191919;
+      --accent-lt: #37352f;
+      --hover:     #f1f1ef;
+      --text:      #191919;
+      --muted:     #9b9b97;
+      --muted2:    #6b6b66;
+      --tag-bg:    #efefef;
+      --sidebar-w: 252px;
+      --font:      'Inter', 'Segoe UI', system-ui, sans-serif;
+      --mono:      'JetBrains Mono', 'Fira Code', monospace;
+    }
+    html { height: 100%; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.65;
+      display: flex;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    /* ─── Scrollbar ───────────────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 99px; }
+
+    /* ─── Sidebar ─────────────────────────────────────────────────── */
+    #sidebar {
+      width: var(--sidebar-w);
+      min-width: var(--sidebar-w);
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 12px 0;
+      overflow-y: auto;
+      flex-shrink: 0;
+    }
+    .logo {
+      padding: 10px 14px 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 6px;
+    }
+    .logo-mark {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -.3px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .logo-icon {
+      width: 26px; height: 26px;
+      background: var(--accent);
+      color: #fff;
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .logo-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+      padding-left: 34px;
+    }
+    .nav-section { padding: 6px 6px 0; }
+    .nav-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 6px 10px 4px;
+      letter-spacing: .2px;
+    }
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      width: 100%;
+      padding: 5px 10px;
+      border-radius: 5px;
+      border: none;
+      background: transparent;
+      color: var(--muted2);
+      font-size: 13.5px;
+      font-family: var(--font);
+      cursor: pointer;
+      text-align: left;
+      transition: background .1s, color .1s;
+      line-height: 1.4;
+    }
+    .nav-btn:hover { background: var(--hover); color: var(--text); }
+    .nav-btn.active { background: var(--hover); color: var(--text); font-weight: 500; }
+    .nav-btn .icon { font-size: 14px; flex-shrink: 0; opacity: .7; }
+    .nav-divider { height: 1px; background: var(--border); margin: 8px 10px; }
+    .sidebar-footer {
+      margin-top: auto;
+      padding: 10px 14px;
+      border-top: 1px solid var(--border);
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--tag-bg);
+      border: 1px solid var(--border2);
+      color: var(--muted2);
+      font-size: 11px;
+      font-weight: 500;
+      padding: 3px 8px;
+      border-radius: 4px;
+    }
+    .status-dot {
+      width: 6px; height: 6px;
+      background: #37aa55;
+      border-radius: 50%;
+      animation: pulse 2.5s infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+    /* ─── Main ────────────────────────────────────────────────────── */
+    #main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 40px 60px 60px;
+      max-width: 900px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    /* ─── Views ───────────────────────────────────────────────────── */
+    .view { display: none; animation: fadeIn .18s ease; }
+    .view.active { display: block; }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(4px)} to{opacity:1;transform:translateY(0)} }
+
+    /* ─── Nav Breadcrumb row (Back + Home) ────────────────────────── */
+    .nav-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+    .btn-back, .btn-home {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 13px;
+      font-family: var(--font);
+      font-weight: 500;
+      padding: 5px 11px;
+      border-radius: 5px;
+      border: 1px solid var(--border2);
+      background: var(--surface);
+      color: var(--muted2);
+      cursor: pointer;
+      transition: background .1s, color .1s, border-color .1s;
+    }
+    .btn-back:hover, .btn-home:hover {
+      background: var(--hover);
+      border-color: var(--border2);
+      color: var(--text);
+    }
+    .btn-sep { color: var(--border2); font-size: 16px; user-select: none; }
+
+    /* ─── Page Headers ────────────────────────────────────────────── */
+    .page-header { margin-bottom: 28px; }
+    .page-header h1 {
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: -.6px;
+      color: var(--text);
+      line-height: 1.2;
+      margin-bottom: 6px;
+    }
+    .page-header p { color: var(--muted2); font-size: 14px; }
+    .tag {
+      display: inline-block;
+      background: var(--tag-bg);
+      border: 1px solid var(--border2);
+      color: var(--muted2);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .3px;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 4px;
+      margin-bottom: 10px;
+    }
+
+    /* ─── Stat Bar ────────────────────────────────────────────────── */
+    .stat-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 18px;
+    }
+    .stat-card .label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .4px;
+      margin-bottom: 6px;
+    }
+    .stat-card .value {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -.5px;
+      font-family: var(--mono);
+    }
+    .stat-card .sub { font-size: 11.5px; color: var(--muted2); margin-top: 4px; }
+
+    /* ─── Q&A Accordion ───────────────────────────────────────────── */
+    .qa-grid { display: flex; flex-direction: column; gap: 2px; }
+    .qa-item {
+      border-radius: 6px;
+      overflow: hidden;
+      transition: background .1s;
+    }
+    .qa-item:hover { background: var(--hover); }
+    .qa-item.open { background: var(--surface); border: 1px solid var(--border); }
+    .qa-q {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      cursor: pointer;
+      gap: 12px;
+    }
+    .qa-q-text { font-weight: 500; color: var(--text); font-size: 14px; }
+    .qa-meta { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .qa-category {
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: .3px;
+      color: var(--muted);
+      background: var(--tag-bg);
+      border: 1px solid var(--border);
+      padding: 1px 6px;
+      border-radius: 3px;
+      white-space: nowrap;
+    }
+    .qa-chevron {
+      color: var(--muted);
+      font-size: 12px;
+      transition: transform .18s;
+      flex-shrink: 0;
+    }
+    .qa-item.open .qa-chevron { transform: rotate(180deg); }
+    .qa-a {
+      display: none;
+      padding: 0 14px 14px;
+      color: var(--muted2);
+      font-size: 13.5px;
+      line-height: 1.75;
+    }
+    .qa-item.open .qa-a { display: block; }
+    .qa-a strong { color: var(--text); font-weight: 600; }
+    .qa-a ul { padding-left: 18px; margin-top: 6px; }
+    .qa-a ul li { margin-bottom: 4px; }
+    .qa-a ol { padding-left: 18px; margin-top: 6px; }
+    .qa-a ol li { margin-bottom: 4px; }
+
+    /* ─── File Hub ────────────────────────────────────────────────── */
+    .file-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 12px;
+    }
+    .file-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px;
+      cursor: pointer;
+      transition: background .1s, box-shadow .15s, border-color .15s;
+    }
+    .file-card:hover {
+      background: var(--hover);
+      border-color: var(--border2);
+      box-shadow: 0 2px 8px rgba(0,0,0,.06);
+    }
+    .file-icon {
+      width: 36px; height: 36px;
+      background: var(--tag-bg);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 17px;
+      margin-bottom: 14px;
+    }
+    .file-card h3 { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 5px; }
+    .file-card p { font-size: 12.5px; color: var(--muted2); line-height: 1.5; }
+    .file-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .file-chip {
+      font-size: 10.5px;
+      font-weight: 500;
+      background: var(--tag-bg);
+      border: 1px solid var(--border);
+      color: var(--muted2);
+      padding: 2px 6px;
+      border-radius: 3px;
+    }
+    .open-btn {
+      margin-left: auto;
+      background: var(--accent);
+      color: #fff;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 5px;
+      border: none;
+      cursor: pointer;
+      font-family: var(--font);
+      transition: opacity .15s;
+    }
+    .open-btn:hover { opacity: .8; }
+
+    /* ─── File View ───────────────────────────────────────────────── */
+    .exec-summary {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 0 8px 8px 0;
+      padding: 20px 24px;
+      margin-bottom: 20px;
+    }
+    .exec-summary h2 {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .8px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .exec-summary p { color: var(--muted2); line-height: 1.75; font-size: 13.5px; }
+    .exec-summary strong { color: var(--text); }
+
+    .takeaways {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px 24px;
+      margin-bottom: 20px;
+    }
+    .takeaways h2 {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .8px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .takeaway-list { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+    .takeaway-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 13.5px;
+      color: var(--muted2);
+      line-height: 1.6;
+    }
+    .takeaway-list li::before {
+      content: '→';
+      color: var(--accent);
+      font-weight: 700;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .full-report {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 24px 28px;
+    }
+    .full-report > h2 {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .8px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .report-content h3 {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+      margin: 24px 0 10px;
+      letter-spacing: -.2px;
+    }
+    .report-content h4 {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      margin: 16px 0 7px;
+      text-transform: uppercase;
+      letter-spacing: .4px;
+    }
+    .report-content p { color: var(--muted2); margin-bottom: 10px; line-height: 1.75; font-size: 13.5px; }
+    .report-content ul, .report-content ol { padding-left: 20px; margin-bottom: 12px; color: var(--muted2); font-size: 13.5px; }
+    .report-content li { margin-bottom: 5px; line-height: 1.65; }
+    .report-content strong { color: var(--text); font-weight: 600; }
+    .report-content em { color: var(--accent-lt); font-style: normal; font-weight: 600; }
+    .report-content .divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 22px 0;
+    }
+    .report-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0 18px;
+      font-size: 13px;
+    }
+    .report-table th {
+      background: var(--surface);
+      color: var(--muted2);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: .5px;
+      text-transform: uppercase;
+      padding: 8px 12px;
+      text-align: left;
+      border: 1px solid var(--border);
+    }
+    .report-table td {
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      color: var(--muted2);
+      vertical-align: top;
+      line-height: 1.55;
+    }
+    .report-table tr:hover td { background: var(--hover); }
+    .alert {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 0 6px 6px 0;
+      padding: 10px 14px;
+      color: var(--muted2);
+      font-size: 13px;
+      margin: 10px 0;
+      line-height: 1.65;
+    }
+    .alert-warn {
+      border-left-color: #d4a017;
+    }
+    .alert-danger {
+      border-left-color: #c7402d;
+    }
+
+    /* ─── Home quick nav ──────────────────────────────────────────── */
+    .quicknav-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .quicknav-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 14px 16px;
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: background .1s, border-color .1s;
+      line-height: 1.3;
+    }
+    .quicknav-btn:hover { background: var(--hover); border-color: var(--border2); }
+    .quicknav-btn span { display: block; color: var(--muted); font-weight: 400; font-size: 12px; margin-top: 3px; }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .6px;
+      margin-bottom: 12px;
+    }
+    .section-block { margin-bottom: 28px; }
+
+    @media (max-width: 900px) {
+      #sidebar { display: none; }
+      #main { padding: 24px 20px; }
+      .stat-bar { grid-template-columns: 1fr 1fr; }
+      .quicknav-grid { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════ SIDEBAR ═══════════ -->
+<nav id="sidebar">
+  <div class="logo">
+    <div class="logo-mark">
+      <div class="logo-icon">K</div>
+      Krayaa
+    </div>
+    <div class="logo-sub">Project Dashboard</div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Workspace</div>
+    <button class="nav-btn active" onclick="show('home')">
+      <span class="icon">🏠</span> Home
+    </button>
+    <button class="nav-btn" onclick="show('qa')">
+      <span class="icon">💬</span> Q&amp;A Knowledge Base
+    </button>
+    <button class="nav-btn" onclick="show('hub')">
+      <span class="icon">📂</span> File Hub
+    </button>
+  </div>
+
+  <div class="nav-divider"></div>
+
+  <div class="nav-section">
+    <div class="nav-label">Reports</div>
+    <button class="nav-btn" onclick="openFile('investor')">
+      <span class="icon">📋</span> Investor Readiness
+    </button>
+    <button class="nav-btn" onclick="openFile('pilot')">
+      <span class="icon">🚀</span> Pilot Playbook
+    </button>
+    <button class="nav-btn" onclick="openFile('strategy')">
+      <span class="icon">🗺</span> Strategy Memo
+    </button>
+    <button class="nav-btn" onclick="openFile('wireframe')">
+      <span class="icon">🖼</span> Wireframe Review
+    </button>
+    <button class="nav-btn" onclick="openFile('bapack')">
+      <span class="icon">📄</span> BA Pack v2.0
+    </button>
+  </div>
+
+  <div class="sidebar-footer">
+    <div class="status-pill"><span class="status-dot"></span> Pre-Seed · 2026</div>
+  </div>
+</nav>
+
+<!-- ═══════════ MAIN ═══════════ -->
+<main id="main">
+
+  <!-- ── HOME ── -->
+  <div class="view active" id="view-home">
+    <div class="page-header">
+      <div class="tag">Dashboard</div>
+      <h1>Krayaa · Command Center</h1>
+      <p>India's live commerce platform for Korean beauty — all project intelligence in one place.</p>
+    </div>
+
+    <div class="section-block">
+      <div class="section-title">Key Metrics</div>
+      <div class="stat-bar">
+        <div class="stat-card">
+          <div class="label">Market Size (2025)</div>
+          <div class="value">$7B</div>
+          <div class="sub">→ $214B by 2034 · 44.8% CAGR</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Raise Target</div>
+          <div class="value">$750K</div>
+          <div class="sub">Pre-Seed · VCs</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">MVP Target</div>
+          <div class="value">Jun/Jul</div>
+          <div class="sub">iOS + Android + Seller Web</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Pilot Success Bar</div>
+          <div class="value">100+</div>
+          <div class="sub">orders or ₹1L GMV in 10 streams</div>
+        </div>
+      </div>
+      <div class="stat-bar" style="grid-template-columns:repeat(3,1fr);">
+        <div class="stat-card">
+          <div class="label">Live Conversion Target</div>
+          <div class="value">≥8%</div>
+          <div class="sub">vs. 3–5% industry avg</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Pilot Influencers</div>
+          <div class="value">5 KOL</div>
+          <div class="sub">10 streams · 4–6 weeks</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Focus Category</div>
+          <div class="value">K-Beauty</div>
+          <div class="sub">Skincare · Suncare · Lip · Hair</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-block">
+      <div class="section-title">Quick Navigation</div>
+      <div class="quicknav-grid">
+        <button class="quicknav-btn" onclick="show('qa')">💬 Strategic Q&amp;A<span>Foundational questions answered</span></button>
+        <button class="quicknav-btn" onclick="show('hub')">📂 File Hub<span>5 reports · click to read</span></button>
+        <button class="quicknav-btn" onclick="openFile('investor')">📋 Investor Review<span>Top-priority deck fixes</span></button>
+        <button class="quicknav-btn" onclick="openFile('pilot')">🚀 Pilot Playbook<span>4–6 week operating manual</span></button>
+        <button class="quicknav-btn" onclick="openFile('strategy')">🗺 Strategy Memo<span>Phase 1–3 critique & revision</span></button>
+        <button class="quicknav-btn" onclick="openFile('bapack')">📄 BA Pack v2.0<span>BRD · FRD · Engineering spec</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Q&A ── -->
+  <div class="view" id="view-qa">
+    <div class="nav-row">
+      <button class="btn-back" onclick="history.back()">← Back</button>
+      <span class="btn-sep">/</span>
+      <button class="btn-home" onclick="show('home')">🏠 Home</button>
+    </div>
+    <div class="page-header">
+      <div class="tag">Knowledge Base</div>
+      <h1>Strategic Q&amp;A</h1>
+      <p>Core questions and answers that define Krayaa's vision, strategy, and mechanics.</p>
+    </div>
+    <div class="qa-grid" id="qa-container"></div>
+  </div>
+
+  <!-- ── HUB ── -->
+  <div class="view" id="view-hub">
+    <div class="nav-row">
+      <button class="btn-back" onclick="history.back()">← Back</button>
+      <span class="btn-sep">/</span>
+      <button class="btn-home" onclick="show('home')">🏠 Home</button>
+    </div>
+    <div class="page-header">
+      <div class="tag">File Hub</div>
+      <h1>Report Navigator</h1>
+      <p>All 5 project documents. Click any card to open the full report with executive summary.</p>
+    </div>
+    <div class="file-grid">
+      <div class="file-card" onclick="openFile('investor')">
+        <div class="file-icon">📋</div>
+        <h3>Investor Readiness Review</h3>
+        <p>A-to-Z feedback on the pitch deck and BA pack. Covers numbers, team, structure, and deck surgery for VCs.</p>
+        <div class="file-meta">
+          <span class="file-chip">Pitch Deck</span>
+          <span class="file-chip">VC Prep</span>
+          <button class="open-btn">Open →</button>
+        </div>
+      </div>
+      <div class="file-card" onclick="openFile('pilot')">
+        <div class="file-icon">🚀</div>
+        <h3>Pilot Playbook</h3>
+        <p>5 influencers · 5 K-Beauty SKUs · Instagram Live · Korea drop-ship. Full 4–6 week operating manual.</p>
+        <div class="file-meta">
+          <span class="file-chip">Pilot</span>
+          <span class="file-chip">Operations</span>
+          <button class="open-btn">Open →</button>
+        </div>
+      </div>
+      <div class="file-card" onclick="openFile('strategy')">
+        <div class="file-icon">🗺</div>
+        <h3>Strategy Memo</h3>
+        <p>Devil's advocate critique of the 3-phase strategy plus a revised, VC-defensible roadmap.</p>
+        <div class="file-meta">
+          <span class="file-chip">Strategy</span>
+          <span class="file-chip">Roadmap</span>
+          <button class="open-btn">Open →</button>
+        </div>
+      </div>
+      <div class="file-card" onclick="openFile('wireframe')">
+        <div class="file-icon">🖼</div>
+        <h3>Wireframe Review</h3>
+        <p>Covers consumer app, influencer app, and seller web wireframes. Maps against FRD and flags gaps.</p>
+        <div class="file-meta">
+          <span class="file-chip">UX/UI</span>
+          <span class="file-chip">FRD Coverage</span>
+          <button class="open-btn">Open →</button>
+        </div>
+      </div>
+      <div class="file-card" onclick="openFile('bapack')">
+        <div class="file-icon">📄</div>
+        <h3>Complete BA Pack v2.0</h3>
+        <p>Full BRD + FRD + User Stories + Use Cases + UML. The single source of truth for the Phase 1 MVP.</p>
+        <div class="file-meta">
+          <span class="file-chip">BRD</span>
+          <span class="file-chip">FRD</span>
+          <span class="file-chip">Engineering</span>
+          <button class="open-btn">Open →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════ FILE VIEWS ════════════ -->
+
+  <!-- INVESTOR -->
+  <div class="view" id="view-investor">
+    <div class="nav-row">
+      <button class="btn-back" onclick="show('hub')">← Back to Hub</button>
+      <span class="btn-sep">/</span>
+      <button class="btn-home" onclick="show('home')">🏠 Home</button>
+    </div>
+    <div class="tag">Pitch Deck · VC Prep</div>
+    <div class="page-header"><h1>Investor Readiness Review</h1><p>Pitch Deck + Business Analysis Pack — A-to-Z Feedback · Pre-Seed Round 2026</p></div>
+    <div class="exec-summary">
+      <h2>Executive Summary</h2>
+      <p>The thesis is strong — a TikTok-shaped hole in India's live commerce market, UPI payment rails, and the creator economy converging at once. The execution of the pitch deck is <strong>not yet investor-ready</strong>. Three issues will block a pre-seed cheque if you walk in tomorrow: placeholder text on the team slide, numbers that contradict each other across slides, and the Ask slide buried mid-deck with five more slides after it. All three are fixable in under a week.</p>
+    </div>
+    <div class="takeaways">
+      <h2>Key Takeaways</h2>
+      <ul class="takeaway-list">
+        <li>Fix the team slide — every unnamed placeholder destroys VC trust faster than any other error.</li>
+        <li>Move the Ask to the LAST slide — nothing should come after it. Currently slide 16 of 21.</li>
+        <li>Reconcile all numbers — Year 1 revenue contradicts itself between slides 13 and 14 by 2×.</li>
+        <li>Cut to 12–13 slides — 21 is far too long for pre-seed. Three economics slides say the same thing.</li>
+        <li>Label projections as projections — "Journey So Far" shows future months as achievements.</li>
+        <li>Reframe "Buyer CAC = ₹0" as "variable CAC, paid only on conversion" — VCs know ₹0 is impossible.</li>
+        <li>The $750K raise vs. the MVP scope is a 3–4× mismatch. Cut scope or reframe the ask.</li>
+      </ul>
+    </div>
+    <div class="full-report">
+      <h2>Full Report</h2>
+      <div class="report-content">
+        <h3>1. Executive Verdict</h3>
+        <div class="alert">Bottom line: The thesis is strong (TikTok-shaped hole + UPI rails + creator economy). The execution of the deck is not yet investor-ready.</div>
+        <h4>Top 5 must-change items before sending to a VC</h4>
+        <ol>
+          <li><strong>Fix the team slide</strong> — "Co-Founder Name", "Lead Engineer Name", "[Role] Placeholder", "[Field]", "[Tech Stack]", "[X] exits", "[Krafton India CEO]", "[Head of Investments]" are all live placeholders. This is the fastest way to kill investor trust. Either name them or remove the slots entirely.</li>
+          <li><strong>Move the Ask to the LAST slide</strong> — currently slide 16 of 21. Operations, AI, GTM, and Pulse all come after the Ask. VCs read the Ask as your closing — there should be nothing after it.</li>
+          <li><strong>Reconcile the numbers</strong> — Year 1 revenue is ₹8.4L on slide 13 but ₹17.95L on slide 14. Market size is $5B by 2027 on slide 9 but $7B in 2025 in your BA pack. Pick one set and make every slide agree.</li>
+          <li><strong>Cut to 12–13 slides</strong> — 21 is far too long for pre-seed. Three economics slides (11, 13, 14, 17) overlap significantly. Merge them.</li>
+          <li><strong>Label the roadmap as a roadmap</strong> — "Journey So Far" shows Mar/Apr/Q3 2026 as achievements but today is June 2026. Only Jan–Apr are past. Label the rest as projected.</li>
+        </ol>
+        <hr class="divider" />
+        <h3>2. Numbers That Don't Reconcile</h3>
+        <table class="report-table">
+          <thead><tr><th>Issue</th><th>Current State</th><th>Fix</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Market size</strong></td><td>Deck slide 9 says "$5B+ by 2027". BA pack says India was already $7B in 2025.</td><td>Use the BA pack source — more bullish AND more recent.</td></tr>
+            <tr><td><strong>Year 1 revenue</strong></td><td>Slide 13 says ₹8.4L. Slide 14 quarterly table sums to ₹17.95L.</td><td>The quarterly figure is more believable. Fix slide 13.</td></tr>
+            <tr><td><strong>Y1 GMV exit run-rate</strong></td><td>Slide 13 says ₹10L/month. Slide 14 shows ₹1.5Cr in Q4 (= ₹50L/mo).</td><td>Fix one. They cannot both be true.</td></tr>
+            <tr><td><strong>Buyer CAC</strong></td><td>Slide 12 claims "Buyer CAC = ₹0".</td><td>Reframe as "variable CAC, paid only on conversion."</td></tr>
+            <tr><td><strong>Launch date</strong></td><td>Three different launch dates across slides 1, 4, and BA pack §3.</td><td>Pick one: "MVP Go-Live June/July 2026" — propagate everywhere.</td></tr>
+          </tbody>
+        </table>
+        <h3>3. Founder & Team Gaps</h3>
+        <div class="alert-warn alert">Co-founder is unnamed ("[Co-Founder Name]"). Lead engineer is unnamed. Advisors listed by title only — "[Krafton India CEO]" and "[Head of Investments]" — implies they haven't actually committed.</div>
+        <p><strong>Recommended fix:</strong> If co-founder/lead engineer aren't fully signed, delete those panels and run a "Founder + 2 Strategic Advisors (named)" team slide. A clean two-person team beats a placeholder-stuffed three-person one every time.</p>
+        <h3>4. Scope vs. Budget Mismatch</h3>
+        <div class="alert-danger alert">The MVP scope in the BA pack is significantly larger than $750K can deliver in 6 months with an Indian engineering team.</div>
+        <p>$750K with 40% to tech = $300K. After Agora.io / streaming infra and Razorpay, that leaves ≈$200K for engineering — roughly 3 senior engineers for 6 months in India. The scope needs to be cut by at least 40% or the raise needs to be re-sized.</p>
+        <h3>5. Slide-by-Slide Priority Fixes</h3>
+        <table class="report-table">
+          <thead><tr><th>Slide Area</th><th>Priority</th><th>Fix Required</th></tr></thead>
+          <tbody>
+            <tr><td>Cover / Slide 1</td><td>High</td><td>Remove "Phase 0 launching April 2026" — it's past. Replace with current milestone.</td></tr>
+            <tr><td>Team Slide</td><td>Critical</td><td>Fill all placeholder names or remove slots before sending to any VC.</td></tr>
+            <tr><td>Market Size (Slide 9)</td><td>High</td><td>Update to $7B (2025) → $214B (2034) at 44.8% CAGR.</td></tr>
+            <tr><td>Unit Economics (Slide 12)</td><td>High</td><td>Remove "CAC = ₹0". Reframe as variable, performance-based CAC.</td></tr>
+            <tr><td>Revenue (Slides 13–14)</td><td>Critical</td><td>Reconcile all GMV and revenue figures.</td></tr>
+            <tr><td>Ask Slide (Slide 16)</td><td>Critical</td><td>Move to last position. Nothing should come after the ask.</td></tr>
+            <tr><td>Journey So Far</td><td>Medium</td><td>Label future months clearly as "Projected".</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- PILOT -->
+  <div class="view" id="view-pilot">
+    <div class="nav-row">
+      <button class="btn-back" onclick="show('hub')">← Back to Hub</button>
+      <span class="btn-sep">/</span>
+      <button class="btn-home" onclick="show('home')">🏠 Home</button>
+    </div>
+    <div class="tag">Pilot · Operations</div>
+    <div class="page-header"><h1>Pilot Playbook</h1><p>5 Influencers · 5 K-Beauty SKUs · Instagram Live · Korea Drop-Ship · v1.0</p></div>
+    <div class="exec-summary">
+      <h2>Executive Summary</h2>
+      <p>This is the complete operating manual for Krayaa's 4–6 week VC-ready pilot. Core thesis: <strong>Indian buyers will pay for Korean beauty products when an influencer they trust demonstrates them live, even with 7–15 day delivery from Korea.</strong> The pilot generates evidence on demand, pricing, and delivery tolerance — the three things investors need before writing a cheque.</p>
+    </div>
+    <div class="takeaways">
+      <h2>Key Takeaways</h2>
+      <ul class="takeaway-list">
+        <li>10 total streams across 5 influencers — success threshold is 100+ orders OR ₹1L GMV.</li>
+        <li>Mix influencer sizes: 1 mid-tier (100K–300K), 2 micro (30–80K), 2 nano (10–30K). Bigger ≠ better.</li>
+        <li>Influencer deal: free product + 20% GMV commission + ₹5,000 flat fee per stream.</li>
+        <li>5 K-beauty SKUs in ₹500–₹2,500 band — COSRX, Beauty of Joseon, Laneige, etc.</li>
+        <li>All SKUs must have CDSCO registration certificates — non-negotiable for legal import.</li>
+        <li>Checkout via Razorpay payment link or Shopify mini-store — no app build needed for pilot.</li>
+        <li>Cash budget: ₹1.5–2.5 lakhs. Primary timing: 8–9 PM IST weekday streams.</li>
+      </ul>
+    </div>
+    <div class="full-report">
+      <h2>Full Report</h2>
+      <div class="report-content">
+        <h3>1. Pilot Thesis</h3>
+        <p><em>Indian buyers will pay for Korean beauty products when an influencer they trust demonstrates them live, even with 7–15 day delivery from Korea.</em></p>
+        <h4>Three things this pilot must answer</h4>
+        <ol>
+          <li><strong>Demand:</strong> Will Indian audiences actually buy Korean products from influencer streams? Measured by orders, GMV, conversion rate.</li>
+          <li><strong>Pricing:</strong> What price points work? Measured by AOV, abandoned-cart rate, price-tier conversion.</li>
+          <li><strong>Patience:</strong> Will buyers tolerate 7–15 day Korea delivery? Measured by RTO rate, refund requests, post-purchase NPS.</li>
+        </ol>
+        <h4>What this pilot does NOT test</h4>
+        <ul>
+          <li>App UX, in-stream checkout, real-time bidding, AI matching — none exist yet.</li>
+          <li>Multi-language UI or vernacular Tier-2 reach — pilot is English/Hinglish only.</li>
+          <li>Domestic seller onboarding — only 1 supplier (Korean partner).</li>
+          <li>Long-term retention — 4–6 weeks is a snapshot, not a cohort study.</li>
+        </ul>
+        <hr class="divider" />
+        <h3>2. Pilot Design</h3>
+        <table class="report-table">
+          <thead><tr><th>Parameter</th><th>Value</th></tr></thead>
+          <tbody>
+            <tr><td>Influencers</td><td>5 (founder recruits)</td></tr>
+            <tr><td>SKUs</td><td>5 K-beauty products from Korean partner</td></tr>
+            <tr><td>Streams per influencer</td><td>2 (mid-pilot + late-pilot)</td></tr>
+            <tr><td>Total streams</td><td>10</td></tr>
+            <tr><td>Stream duration</td><td>30–45 min per stream</td></tr>
+            <tr><td>Distribution</td><td>Instagram Live + Story + Bio link</td></tr>
+            <tr><td>Checkout</td><td>Razorpay payment link / Shopify mini-store</td></tr>
+            <tr><td>Fulfilment</td><td>Drop-ship from Korea per order</td></tr>
+            <tr><td>Pilot duration</td><td>4–6 weeks (W1–2 setup, W3–5 streams, W6 reporting)</td></tr>
+            <tr><td>Cash budget</td><td>₹1.5–2.5 lakhs</td></tr>
+            <tr><td>Success threshold</td><td>100+ orders OR ₹1L GMV across 10 streams</td></tr>
+          </tbody>
+        </table>
+        <h3>3. SKU Selection — The 5 Products</h3>
+        <table class="report-table">
+          <thead><tr><th>#</th><th>Category</th><th>Example Product</th><th>Target Price (₹)</th><th>Why</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>Skincare staple</td><td>COSRX Snail Mucin Essence</td><td>₹1,200–1,500</td><td>Proven seller, easy demo, repeat-buy</td></tr>
+            <tr><td>2</td><td>Skincare staple</td><td>Beauty of Joseon Sunscreen</td><td>₹600–900</td><td>Low-price entry SKU; tests elasticity</td></tr>
+            <tr><td>3</td><td>Make-up / lip</td><td>Laneige Lip Sleeping Mask</td><td>₹900–1,300</td><td>Visual demo, gift-able, broad crossover</td></tr>
+            <tr><td>4</td><td>Hair / body</td><td>Mise en Scène Hair Oil</td><td>₹500–800</td><td>Lower-AOV anchor; tests Tier-2 affordability</td></tr>
+            <tr><td>5</td><td>Viral / discovery</td><td>Innisfree pore mask / Anua serum</td><td>₹1,500–2,500</td><td>Tests appetite for premium items</td></tr>
+          </tbody>
+        </table>
+        <div class="alert">All SKUs must have registered CDSCO certification for cosmetics import. Non-negotiable — if your supplier can't provide the certificate, swap the product.</div>
+        <h3>4. Influencer Deal Structure</h3>
+        <h4>What you ask for</h4>
+        <ul>
+          <li>2 Instagram Live streams (30–45 min each), weekday 8–9 PM IST</li>
+          <li>3 IG Stories per stream + 1 Reel per stream (post-stream highlight)</li>
+          <li>Bio link replaced with checkout link during stream weeks</li>
+          <li>5-min post-stream survey</li>
+        </ul>
+        <h4>What you offer</h4>
+        <ul>
+          <li>Free product samples — all 5 SKUs delivered before first stream</li>
+          <li>20% commission of GMV (paid weekly via UPI)</li>
+          <li>₹5,000 flat fee per stream regardless of sales (removes fear of zero orders)</li>
+          <li>First-rights to platform onboarding at 30%+ commission if pilot succeeds</li>
+        </ul>
+        <h3>5. Success Metrics</h3>
+        <table class="report-table">
+          <thead><tr><th>Metric</th><th>Target</th><th>Why It Matters to VCs</th></tr></thead>
+          <tbody>
+            <tr><td>Total orders</td><td>100+</td><td>Proves demand at scale across 10 streams</td></tr>
+            <tr><td>Total GMV</td><td>₹1L+</td><td>Validates buyers will spend real money</td></tr>
+            <tr><td>Conversion rate</td><td>≥5% of peak viewers</td><td>Benchmarks against 3–5% industry avg</td></tr>
+            <tr><td>RTO rate</td><td>&lt;15%</td><td>Proves delivery tolerance for 7–15 day Korea ship</td></tr>
+            <tr><td>AOV</td><td>₹900–1,400</td><td>Validates price point sustainability</td></tr>
+            <tr><td>Post-purchase NPS</td><td>≥40</td><td>Signals repeat purchase potential</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- STRATEGY -->
+  <div class="view" id="view-strategy">
+    <div class="nav-row">
+      <button class="btn-back" onclick="show('hub')">← Back to Hub</button>
+      <span class="btn-sep">/</span>
+      <button class="btn-home" onclick="show('home')">🏠 Home</button>
+    </div>
+    <div class="tag">Strategy · Roadmap</div>
+    <div class="page-header"><h1>Strategy Memo</h1><p>Devil's Advocate + Expert Advisor Critique · Pre-Seed · May 2026</p></div>
+    <div class="exec-summary">
+      <h2>Executive Summary</h2>
+      <p>The 3-phase plan has the right instincts — K-beauty primary, Tier-1 first, low-RTO products, Instagram-borrowed distribution. It contains three specific traps the live commerce post-mortem already named. Phase 1 is too broad. Phase 2 misreads what auctions are for. Phase 3 is the destination-app trap that killed Bulbul, Simsim, Trell, Mall91, and Roposo. The fix: <strong>more focus, not more phases.</strong></p>
+    </div>
+    <div class="takeaways">
+      <h2>Key Takeaways</h2>
+      <ul class="takeaway-list">
+        <li>Phase 1 verdict: DIRECTIONALLY RIGHT — but too broad. Drop electronics + lifestyle from Year 1 entirely.</li>
+        <li>Phase 2 verdict: RISKY — auctions in K-beauty require scarce inventory, not commodity SKUs.</li>
+        <li>Phase 3 verdict: DANGEROUS — "full live + bidding + e-comm under one app" killed $300M of Indian VC money.</li>
+        <li>K-Pop Merch is a sharp instinct — it genuinely justifies the auction mechanic. Test as Phase 1 experiment.</li>
+        <li>Whatnot took 6 years and $700M+ to make beauty auctions work. They started in Funko Pops.</li>
+        <li>Year 1 win condition: Krayaa is the most-trusted Korean cosmetics brand in India, converting at 8%+ from IG.</li>
+        <li>Phase 2 trigger: only when Phase 1 hits ₹2 Cr MRR, NPS ≥50, and churn &lt;8%.</li>
+      </ul>
+    </div>
+    <div class="full-report">
+      <h2>Full Report</h2>
+      <div class="report-content">
+        <h3>1. Headline Verdict</h3>
+        <table class="report-table">
+          <thead><tr><th>Phase</th><th>Verdict</th><th>Summary</th></tr></thead>
+          <tbody>
+            <tr><td>Phase 1</td><td><strong>Directionally Right</strong></td><td>Too broad — drop electronics + lifestyle from Year 1.</td></tr>
+            <tr><td>Phase 2</td><td><strong>Risky</strong></td><td>Auctions in K-beauty require scarcity, not commodity catalog.</td></tr>
+            <tr><td>Phase 3</td><td><strong>Dangerous</strong></td><td>"Full live + bidding + e-comm" killed Bulbul, Simsim, Trell.</td></tr>
+            <tr><td>K-Pop Merch</td><td><strong>Sharp Instinct</strong></td><td>Test as a Phase 1 experiment — it genuinely justifies auctions.</td></tr>
+          </tbody>
+        </table>
+        <h3>2. Phase 1 Critique — Drop Electronics and Lifestyle</h3>
+        <div class="alert-danger alert">You wrote a 20-page post-mortem that ends with Rule 1: "Specialize Before You Generalize." Phase 1 of your plan adds electronics and lifestyle in Year 1. You've broken your own rule on slide one of your own strategy.</div>
+        <h4>Three specific reasons this matters</h4>
+        <ol>
+          <li><strong>Electronics has structurally bad unit economics for live commerce.</strong> Korean electronics compete with Chinese tech shipping from Indian warehouses in 24 hours. You ship from Korea in 14–21 days. BIS certification adds 4–8 weeks and ₹50K–2L per SKU on top of CDSCO.</li>
+          <li><strong>Each new category requires new suppliers, new content, new creator profiles.</strong> A K-beauty creator is not a tech reviewer. "Lifestyle" is not even a category.</li>
+          <li><strong>Category dilution destroys the brand at launch.</strong> "Korean products generally" is not a thesis. "Korean cosmetics, trusted by creators" is.</li>
+        </ol>
+        <h4>Recommended Phase 1</h4>
+        <table class="report-table">
+          <thead><tr><th>Element</th><th>Recommendation</th><th>Rationale</th></tr></thead>
+          <tbody>
+            <tr><td>Category</td><td>K-beauty ONLY (skincare, suncare, lip, hair)</td><td>Nykaa playbook — only working live commerce unit economics in India</td></tr>
+            <tr><td>SKUs in Year 1</td><td>20–50 (depth, not breadth)</td><td>Win the trust battle in skincare before expanding</td></tr>
+            <tr><td>Distribution</td><td>100% IG-borrowed via KOLs</td><td>Don't compete with Instagram. Borrow it.</td></tr>
+            <tr><td>Tech stack</td><td>Shopify + Razorpay + WhatsApp</td><td>Cheap, fast, no app build in Year 1</td></tr>
+            <tr><td>Geography</td><td>Tier-1 metros + select Tier-2</td><td>Where prepaid + low RTO works</td></tr>
+            <tr><td>Audience</td><td>Female 18–34, beauty-engaged</td><td>Highest LTV, lowest RTO segment</td></tr>
+          </tbody>
+        </table>
+        <h3>3. Phase 2 — The Whatnot Reality Check</h3>
+        <h4>What Whatnot actually proves</h4>
+        <ol>
+          <li>Whatnot took 6 years and $700M+ to make auctions work in beauty. They started in Funko Pops in 2019, not skincare.</li>
+          <li>Auctions work for SCARCE items. A COSRX Snail Mucin is the same as every other COSRX Snail Mucin. Indian buyers won't bid for a commodity product available on Amazon.</li>
+          <li>Whatnot's beauty auctions are LIMITED EDITIONS and DROPS. The auction format requires scarcity to function.</li>
+        </ol>
+        <h4>When auctions CAN work for Krayaa</h4>
+        <ul>
+          <li>Limited Korean drops not available elsewhere in India (influencer-collab capsules, K-pop merch)</li>
+          <li>Pre-orders for new launches before they hit Indian shelves</li>
+          <li>Vintage / discontinued / hard-to-find Korean products</li>
+          <li>Founder-curated bundles unique to Krayaa</li>
+        </ul>
+        <h3>4. Phase 3 Warning — The Destination App Trap</h3>
+        <div class="alert-danger alert">"Full live + bidding + e-comm under one app" burned ₹2,200+ Cr of Indian VC money: Bulbul (shut down), Simsim (shut down), Trell (shut down), Mall91 (shut down), Roposo (pivoted to B2B). All tried to be the destination app too early.</div>
+        <h3>5. K-Pop Merch — Sharp Instinct</h3>
+        <p>K-pop merch is the one category where the auction mechanic is genuinely justified from Day 1. Official albums, photo cards, limited concert goods are inherently scarce. Indian fans are proven high-intent buyers who pay import premiums.</p>
+        <p><strong>Recommendation:</strong> Test K-pop merch as a Phase 1 experiment — 5 auction-format SKUs in parallel with K-beauty. This gives you auction data in Year 1 without betting the whole model on it.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- WIREFRAME -->
+  <div class="view" id="view-wireframe">
+    <div class="nav-row">
+      <button class="btn-back" onclick="show('hub')">← Back to Hub</button>
+      <span class="btn-sep">/</span>
+      <button class="btn-home" onclick="show('home')">🏠 Home</button>
+    </div>
+    <div class="tag">UX/UI · FRD Coverage</div>
+    <div class="page-header"><h1>Wireframe Review</h1><p>Consumer App · Influencer App · Seller Web · Tied to FRD v2.0</p></div>
+    <div class="exec-summary">
+      <h2>Executive Summary</h2>
+      <p>The wireframes are unusually mature for lo-fi: the seller dashboard is genuinely well thought out (KYC tabs, SKU variant matrix, Live Campaign Manager, source-tracked orders), and the influencer app earnings + AI Brand Matches screens are investor-grade. The consumer app has the right shopping primitives but is missing several FRD modules — auction bidding, VOD replay, notifications inbox, language toggle, and returns. The <strong>entire admin panel is absent</strong> even though §12 of the FRD defines 7 admin requirements.</p>
+    </div>
+    <div class="takeaways">
+      <h2>Key Takeaways</h2>
+      <ul class="takeaway-list">
+        <li>Add missing FRD screens: auction bidding (BID-01 to BID-07), VOD replay (LS-10 to LS-11), notifications inbox (NOTIF-04), language toggle (AUTH-07), entire admin panel (ADM-01 to ADM-07).</li>
+        <li>Resolve the cart contradiction — Consumer screen 6 shows multi-item cart, but FRD describes single-product Buy Now flows. Decide: cart or no cart.</li>
+        <li>Add tax/compliance UI — Seller Payouts and Influencer Earnings both show gross numbers with no GST/TDS/TCS. Required before any rupee can move.</li>
+        <li>Seller KYC 4-tab wizard with 72% completion meter and per-document upload status — exactly the right pattern. Keep it.</li>
+        <li>Influencer AI Brand Matches screen (97%, 91% match scores) is investor-grade in lo-fi.</li>
+        <li>Consumer in-stream Buy Now bottom-sheet with pre-filled address + UPI methods maps to BUY-02 exactly.</li>
+        <li>No login/OTP screen exists in any deliverable — AUTH-01 is MUST priority. Add immediately.</li>
+      </ul>
+    </div>
+    <div class="full-report">
+      <h2>Full Report</h2>
+      <div class="report-content">
+        <h3>1. Three Things to Fix Before Engineering</h3>
+        <ol>
+          <li><strong>Add missing FRD-mandated screens:</strong> Auction bidding (BID-01 to BID-07), VOD replay (LS-10 to LS-11), notifications inbox (NOTIF-04), language toggle (AUTH-07), and the entire admin panel (ADM-01 to ADM-07). These are MUST-priority with zero UI.</li>
+          <li><strong>Resolve the cart contradiction:</strong> Consumer screen 6 shows multi-item cart, but FRD BUY-01 to BUY-09 describes single-product Buy Now. Decide which is correct, then align wireframes and FRD.</li>
+          <li><strong>Add tax/compliance UI:</strong> Seller Payouts and Influencer Earnings show gross numbers without GST/TDS/TCS breakdowns. Both will need it before any money moves.</li>
+        </ol>
+        <hr class="divider" />
+        <h3>2. What's Working Well</h3>
+        <h4>Seller Dashboard — Strongest of the Three</h4>
+        <ul>
+          <li>4-tab KYC wizard (Business Info → Documents → Payout Setup → Review) with per-document upload status and 72% completion meter. Maps cleanly to AUTH-06.</li>
+          <li>SKU Management "Inventory guardrails" panel with 3 toggles (Auto sold-out, Live reserve buffer 10%, Oversell prevention). Operationally answers PROD-03/04/BUY-08 in one card.</li>
+          <li>Orders Dashboard "SOURCE" column distinguishes "Live: K-Beauty Night / Recorded session / Buy now / Auction win" — gives platform analytics the attribution it needs.</li>
+          <li>Payouts page splits Available / Processing / Commission paid / Refund hold (7-day reserve) — a real working-capital concept missing from most early-stage marketplace wireframes.</li>
+          <li>Featured Listing with 5 placement types maps to revenue model in BRD §6.</li>
+        </ul>
+        <h4>Influencer App — Earnings & AI Screens</h4>
+        <ul>
+          <li>Earnings Dashboard: total earnings (₹42,800), commissions earned, days active, recent streams with delta changes. Matches US-I-04.</li>
+          <li>AI Brand Matches: 97% and 91% match scores per brand with "Accept Match" / "View Brand" CTAs. Maps directly to AI-03.</li>
+          <li>Flash Deal Toggle with 4 controls (Enable / Show countdown / Limit quantity / Notify followers) maps cleanly to FD-01 through FD-05.</li>
+        </ul>
+        <h4>Consumer App — Core Shopping Flow</h4>
+        <ul>
+          <li>In-stream Buy Now bottom-sheet: pre-filled address + UPI methods (Google Pay / PhonePe / Paytm) + quantity + total. Matches BUY-02 exactly.</li>
+          <li>Flash Sale countdown with bold timer — correct urgency pattern.</li>
+          <li>Loyalty Points: Level 2 tier, 2,450 pts balance, how-to-earn list. Maps to LOY-01/03.</li>
+        </ul>
+        <hr class="divider" />
+        <h3>3. FRD Coverage — What's Missing</h3>
+        <table class="report-table">
+          <thead><tr><th>FRD Requirement</th><th>Status</th><th>Gap</th></tr></thead>
+          <tbody>
+            <tr><td>AUTH-01: Mobile + OTP registration</td><td><strong>Missing</strong></td><td>No login/OTP screen in any deliverable</td></tr>
+            <tr><td>AUTH-02: Google + Apple social login</td><td><strong>Missing</strong></td><td>Not shown in any flow</td></tr>
+            <tr><td>AUTH-04: Interest category selection</td><td><strong>Missing</strong></td><td>Post-OTP onboarding screen missing</td></tr>
+            <tr><td>AUTH-06: Seller/influencer admin approval</td><td>Yes (Seller only)</td><td>Influencer onboarding not shown</td></tr>
+            <tr><td>BID-01 to BID-07: Auction bidding</td><td><strong>Missing</strong></td><td>No consumer auction UI exists</td></tr>
+            <tr><td>LS-10 to LS-11: VOD replay</td><td>Partial</td><td>Influencer replay shown; consumer replay absent</td></tr>
+            <tr><td>ADM-01 to ADM-07: Admin panel</td><td><strong>Entirely absent</strong></td><td>Zero admin screens in the wireframe set</td></tr>
+            <tr><td>BUY-01 to BUY-09: Checkout flow</td><td>Yes</td><td>Buy Now bottom-sheet present and clean</td></tr>
+            <tr><td>LOY-01 to LOY-05: Loyalty system</td><td>Yes</td><td>Loyalty Points screen maps correctly</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- BA PACK -->
+  <div class="view" id="view-bapack">
+    <div class="nav-row">
+      <button class="btn-back" onclick="show('hub')">← Back to Hub</button>
+      <span class="btn-sep">/</span>
+      <button class="btn-home" onclick="show('home')">🏠 Home</button>
+    </div>
+    <div class="tag">BRD · FRD · Engineering</div>
+    <div class="page-header"><h1>Complete BA Pack v2.0</h1><p>BRD · FRD · User Stories · Use Cases · UML · April 2026 · Status: Draft for Review</p></div>
+    <div class="exec-summary">
+      <h2>Executive Summary</h2>
+      <p>Krayaa is a mobile-first live commerce platform connecting international sellers (initially Korea/Japan) with Indian consumers via influencer-hosted live streams. India's live commerce market was valued at $7B in 2025 and is projected to reach $214B by 2034 at 44.8% CAGR. This BA Pack is the complete single source of truth for the Phase 1 MVP — defining what must be built, by whom, and to what standard before the seed raise.</p>
+    </div>
+    <div class="takeaways">
+      <h2>Key Takeaways</h2>
+      <ul class="takeaway-list">
+        <li>MVP Go-Live target: June/July 2026 — iOS + Android + Seller Web + Admin Panel.</li>
+        <li>Live session conversion rate target: ≥8% (vs. 3–5% industry average).</li>
+        <li>Primary revenue: commission % of GMV per completed purchase. No upfront listing fees at launch.</li>
+        <li>Tech stack: React Native/Flutter (mobile) + Node.js/Go (API) + PostgreSQL + Agora/AWS IVS (streaming) + Razorpay (UPI).</li>
+        <li>Performance: &lt;3s page load, &lt;5s stream start, 100+ concurrent sessions, 99.5% uptime SLA.</li>
+        <li>4 user roles: Consumer, Influencer, Seller, Admin — each with distinct onboarding and permissions.</li>
+        <li>Auction/bidding module is in scope but should be limited to scarce SKUs per Strategy Memo.</li>
+        <li>COD out of scope for Phase 1 — UPI only. Strategic choice to manage RTO risk.</li>
+      </ul>
+    </div>
+    <div class="full-report">
+      <h2>Full Report</h2>
+      <div class="report-content">
+        <h3>Part 1 — Business Requirements (BRD)</h3>
+        <h4>Market Opportunity</h4>
+        <ul>
+          <li>India's live commerce market: $4,817.6M in 2024 → $140,514M by 2033 at 46.2% CAGR.</li>
+          <li>69% of Indian e-commerce users say live seller/product interactions will be useful.</li>
+          <li>65% use social media shoppable features; only 12% use dedicated live shopping apps.</li>
+          <li>Beauty and Personal Care projected to exceed $1B GMV through live commerce alone.</li>
+          <li>40% higher engagement in live shopping vs. traditional e-commerce.</li>
+        </ul>
+        <h4>Business Objectives</h4>
+        <table class="report-table">
+          <thead><tr><th>#</th><th>Objective</th><th>Metric</th><th>Target</th></tr></thead>
+          <tbody>
+            <tr><td>BO-01</td><td>Launch a live commerce platform for India</td><td>MVP Go-Live</td><td>June/July 2026</td></tr>
+            <tr><td>BO-02</td><td>Enable real-time buying during live streams</td><td>% purchases during live</td><td>&gt;60% of total orders</td></tr>
+            <tr><td>BO-03</td><td>Improve conversion via engagement</td><td>Live conversion rate</td><td>≥8%</td></tr>
+            <tr><td>BO-04</td><td>Build scalable MVP for investor funding</td><td>Seed round readiness</td><td>Post-MVP launch</td></tr>
+            <tr><td>BO-05</td><td>Leverage AI for personalisation</td><td>Recommendation CTR</td><td>&gt;15%</td></tr>
+            <tr><td>BO-06</td><td>Attract international sellers</td><td>Onboarded sellers at launch</td><td>20+ sellers</td></tr>
+            <tr><td>BO-07</td><td>Build an influencer ecosystem</td><td>Active influencers at launch</td><td>50+</td></tr>
+          </tbody>
+        </table>
+        <h4>Phase 1 MVP Scope — In Scope</h4>
+        <ul>
+          <li>Mobile Application: Consumer + Influencer (iOS & Android)</li>
+          <li>Seller Web Dashboard + Admin Panel</li>
+          <li>Live streaming with in-stream purchase (Agora / AWS IVS)</li>
+          <li>Product listing and SKU-based inventory management</li>
+          <li>Auction/bidding module</li>
+          <li>UPI payment integration (Razorpay / PayU)</li>
+          <li>AI-based product recommendations and influencer-seller matching</li>
+          <li>Chat system with auto-moderation + push notifications</li>
+          <li>Multi-language: English + Hindi</li>
+          <li>Loyalty points system + VOD replay</li>
+        </ul>
+        <h4>Revenue Model</h4>
+        <table class="report-table">
+          <thead><tr><th>Stream</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td>Commission per sale</td><td>% of GMV on every completed purchase — primary revenue</td></tr>
+            <tr><td>Featured listing fees</td><td>Sellers pay to promote products in homepage/category rails</td></tr>
+            <tr><td>Influencer boosting</td><td>Promoted placement for top influencers</td></tr>
+            <tr><td>Flash deal premium</td><td>Optional fee for platform-wide flash deal visibility</td></tr>
+          </tbody>
+        </table>
+        <hr class="divider" />
+        <h3>Part 2 — System Architecture</h3>
+        <table class="report-table">
+          <thead><tr><th>Layer</th><th>Technology</th></tr></thead>
+          <tbody>
+            <tr><td>Mobile App</td><td>React Native / Flutter (Consumer + Influencer)</td></tr>
+            <tr><td>Seller Web + Admin</td><td>React.js</td></tr>
+            <tr><td>API Layer</td><td>Node.js / Go</td></tr>
+            <tr><td>Database</td><td>PostgreSQL + Redis cache</td></tr>
+            <tr><td>Video Streaming</td><td>Agora / AWS IVS</td></tr>
+            <tr><td>Payment Gateway</td><td>Razorpay / PayU (UPI)</td></tr>
+            <tr><td>Notifications</td><td>Firebase Cloud Messaging</td></tr>
+            <tr><td>AI Module</td><td>Recommendation + influencer-seller matching</td></tr>
+            <tr><td>Cloud</td><td>AWS / GCP + CDN for video delivery</td></tr>
+          </tbody>
+        </table>
+        <h4>Non-Functional Requirements</h4>
+        <table class="report-table">
+          <thead><tr><th>Requirement</th><th>Target</th></tr></thead>
+          <tbody>
+            <tr><td>Page load</td><td>&lt;3 seconds</td></tr>
+            <tr><td>Stream start latency</td><td>&lt;5 seconds</td></tr>
+            <tr><td>Concurrent live sessions</td><td>100+ simultaneous</td></tr>
+            <tr><td>Uptime SLA</td><td>99.5%</td></tr>
+            <tr><td>Security</td><td>PCI-DSS compliant, SSL/TLS, OWASP Top 10</td></tr>
+            <tr><td>Usability</td><td>SUS score &gt;75 (Gen Z-focused UI)</td></tr>
+          </tbody>
+        </table>
+        <hr class="divider" />
+        <h3>Part 3 — Key FRD Requirements (MUST Priority)</h3>
+        <table class="report-table">
+          <thead><tr><th>ID</th><th>Module</th><th>Requirement</th></tr></thead>
+          <tbody>
+            <tr><td>AUTH-01</td><td>Auth</td><td>User registration via mobile number + OTP</td></tr>
+            <tr><td>AUTH-03</td><td>Auth</td><td>OTP expires after 5 min; max 3 resend attempts</td></tr>
+            <tr><td>AUTH-04</td><td>Auth</td><td>New consumers select 1–8 interest categories post-registration</td></tr>
+            <tr><td>AUTH-05</td><td>Auth</td><td>System generates personalised home feed from selected interests</td></tr>
+            <tr><td>LS-01</td><td>Live Stream</td><td>Influencer can start live session from mobile app</td></tr>
+            <tr><td>LS-02</td><td>Live Stream</td><td>Influencer pre-loads product queue (up to 20 products) before going live</td></tr>
+            <tr><td>BUY-01</td><td>Purchase</td><td>Consumer can initiate purchase via Buy Now during live stream</td></tr>
+            <tr><td>BUY-08</td><td>Purchase</td><td>System prevents overselling beyond stock limits</td></tr>
+            <tr><td>AI-03</td><td>AI</td><td>Platform provides influencer-brand match score and recommendations</td></tr>
+            <tr><td>LOY-01</td><td>Loyalty</td><td>Consumers earn points for watching streams, purchasing, and sharing</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+  /* ─── Navigation history stack ─────────────────────────── */
+  const viewHistory = [];
+  let currentView = 'home';
+
+  function show(viewId) {
+    // Push current to history before switching
+    if (viewId !== currentView) {
+      viewHistory.push(currentView);
+    }
+
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById('view-' + viewId).classList.add('active');
+    currentView = viewId;
+
+    // Update sidebar active state
+    const navMap = {
+      home: 0, qa: 1, hub: 2,
+      investor: 3, pilot: 4, strategy: 5, wireframe: 6, bapack: 7
+    };
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    const navBtns = document.querySelectorAll('.nav-btn');
+    const idx = navMap[viewId];
+    if (idx !== undefined && navBtns[idx]) navBtns[idx].classList.add('active');
+
+    // Scroll to top
+    document.getElementById('main').scrollTop = 0;
+  }
+
+  function openFile(fileKey) {
+    show(fileKey);
+  }
+
+  /* Override native history.back() to use our stack */
+  window.history.back = function() {
+    if (viewHistory.length > 0) {
+      const prev = viewHistory.pop();
+      // Don't push to stack again
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById('view-' + prev).classList.add('active');
+      currentView = prev;
+      const navMap = { home:0, qa:1, hub:2, investor:3, pilot:4, strategy:5, wireframe:6, bapack:7 };
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      const navBtns = document.querySelectorAll('.nav-btn');
+      const idx = navMap[prev];
+      if (idx !== undefined && navBtns[idx]) navBtns[idx].classList.add('active');
+      document.getElementById('main').scrollTop = 0;
+    } else {
+      show('home');
+    }
+  };
+
+  /* ─── Q&A Data ─────────────────────────────────────────── */
+  const qaData = [
+    {
+      category: "Business Model",
+      q: "What is Krayaa and what problem does it solve?",
+      a: `Krayaa is a <strong>mobile-first live commerce platform</strong> that connects international sellers (initially from Korea and Japan) with Indian consumers via influencer-hosted live streams. It solves two problems: Indian consumers lack a dedicated, trustworthy platform to purchase authentic international beauty products in real time, and existing social media live features lack integrated checkout, inventory management, and influencer commission infrastructure.`
+    },
+    {
+      category: "Market",
+      q: "What is the market size and why now?",
+      a: `India's live commerce market was valued at <strong>USD $7B in 2025</strong> and is projected to reach <strong>$214B by 2034</strong> at a 44.8% CAGR. Three converging trends make 2026 the right moment:
+<ul>
+  <li>69% of Indian e-commerce users say live seller/product interactions will be useful</li>
+  <li>Only 12% currently use dedicated live shopping apps — the gap is the opportunity</li>
+  <li>Beauty and Personal Care is the fastest-growing live commerce category, projected to exceed $1B GMV</li>
+  <li>40% higher engagement in live shopping vs. traditional e-commerce</li>
+</ul>`
+    },
+    {
+      category: "Strategy",
+      q: "What is the recommended Phase 1 strategy?",
+      a: `<strong>K-beauty ONLY in Year 1</strong> — skincare, suncare, lip, hair. No electronics, no lifestyle. The Phase 1 win condition: <em>Krayaa is the most-trusted Korean cosmetics brand in India, with a creator-led distribution model converting at 8%+ from Instagram.</em>
+<ul>
+  <li>Distribution: 100% Instagram-borrowed via KOLs (borrow it, don't compete with it)</li>
+  <li>Tech: Shopify + Razorpay + WhatsApp in Year 1 (no app build required)</li>
+  <li>Geography: Tier-1 metros + select Tier-2 (where prepaid + low RTO works)</li>
+  <li>Audience: Female 18–34, beauty-engaged (highest LTV, lowest RTO segment)</li>
+</ul>`
+    },
+    {
+      category: "Operations",
+      q: "How does the influencer-seller-platform economics work?",
+      a: `Three revenue layers:
+<ul>
+  <li><strong>Commission per sale:</strong> % of GMV on every completed purchase (primary — no upfront listing fees)</li>
+  <li><strong>Featured listing fees:</strong> Sellers pay to promote products in homepage/category rails</li>
+  <li><strong>Flash deal premium:</strong> Optional fee for platform-wide flash deal visibility</li>
+</ul>
+Influencers earn <strong>20% GMV commission</strong> in the pilot (15% in the mature model) plus ₹5,000 flat per stream. Sellers gain access to a high-intent, trust-driven audience they couldn't reach through standard advertising.`
+    },
+    {
+      category: "VC Readiness",
+      q: "What are the three critical deck fixes before meeting VCs?",
+      a: `Three deal-killers identified in the investor readiness review:
+<ul>
+  <li><strong>Team slide:</strong> Every placeholder name must be filled or removed. "[Co-Founder Name]", "[Lead Engineer Name]", "[Krafton India CEO]" are all live — investors stop reading here.</li>
+  <li><strong>Ask slide position:</strong> Currently slide 16 of 21. The Ask must be the LAST slide. Nothing should come after the close.</li>
+  <li><strong>Number reconciliation:</strong> Year 1 revenue is ₹8.4L on slide 13 but ₹17.95L on slide 14. Market size is $5B on slide 9 but $7B in the BA pack. Every number must agree.</li>
+</ul>
+Also remove "Buyer CAC = ₹0" — reframe as "variable CAC, paid only on conversion."`
+    },
+    {
+      category: "Product",
+      q: "What does the Phase 1 MVP include?",
+      a: `From the BA Pack v2.0:
+<ul>
+  <li>Mobile App (iOS + Android): Consumer + Influencer flows</li>
+  <li>Seller Web Dashboard with KYC wizard, SKU management, live campaign manager, payouts</li>
+  <li>Admin Panel for approvals, moderation, and system controls</li>
+  <li>Live streaming with in-stream purchase (Agora / AWS IVS)</li>
+  <li>Auction/bidding module (limit to scarce SKUs per Strategy Memo)</li>
+  <li>UPI payment via Razorpay / PayU</li>
+  <li>AI-based product recommendations + influencer-seller matching</li>
+  <li>Chat with auto-moderation, push notifications, loyalty points, VOD replay</li>
+</ul>
+Target: <strong>MVP Go-Live June/July 2026.</strong> Performance: &lt;3s page load, &lt;5s stream start, 100+ concurrent sessions.`
+    },
+    {
+      category: "Pilot",
+      q: "What does the pilot need to prove to unlock VC conversations?",
+      a: `The 4–6 week pilot must answer three questions:
+<ul>
+  <li><strong>Demand:</strong> Will Indian audiences actually buy Korean products from influencer streams?</li>
+  <li><strong>Pricing:</strong> What price points work? (₹500–₹2,500 band being tested)</li>
+  <li><strong>Patience:</strong> Will buyers tolerate 7–15 day delivery from Korea?</li>
+</ul>
+Success threshold: <strong>100+ orders OR ₹1L GMV across 10 streams.</strong> The pilot uses Instagram Live (no app), Razorpay payment links, and 5 K-beauty SKUs from a Korean drop-ship partner.`
+    },
+    {
+      category: "Risk",
+      q: "What are the biggest risks facing Krayaa?",
+      a: `<ul>
+  <li><strong>Scope vs. budget:</strong> The BA Pack MVP scope requires $300K+ in engineering. At $750K raise (40% to tech), that's ~3 senior engineers for 6 months — not enough for the full scope.</li>
+  <li><strong>The destination app trap:</strong> Bulbul, Simsim, Trell, Mall91, and Roposo all burned ₹2,200+ Cr trying to become the "super live commerce app" too early. Krayaa must stay vertical through Phase 1 and Phase 2.</li>
+  <li><strong>RTO risk:</strong> India's COD culture + 7–15 day Korea shipping are the two biggest drop-out triggers. The pilot specifically tests buyer patience.</li>
+  <li><strong>Regulatory:</strong> All K-beauty SKUs need CDSCO registration. Keep it to cosmetics in Year 1.</li>
+</ul>`
+    },
+    {
+      category: "Differentiation",
+      q: "How is Krayaa different from Meesho, Nykaa, and Myntra Live?",
+      a: `<ul>
+  <li><strong>vs. Meesho:</strong> Meesho is domestic resale commerce. Krayaa is international K-beauty, authenticated, creator-curated. Different trust stack, different audience.</li>
+  <li><strong>vs. Nykaa:</strong> Nykaa sells beauty products. Krayaa sells the <strong>experience</strong> of discovering them live via trusted creators.</li>
+  <li><strong>vs. Myntra Live / Instagram Shopping:</strong> These lack integrated inventory management, influencer commission infrastructure, and real-time bidding. Krayaa's infrastructure is the moat.</li>
+</ul>
+Core bet: Indian Gen Z female consumers will pay a premium for Korean beauty products when an influencer they trust validates them live — and will keep coming back because the discovery is addictive.`
+    },
+    {
+      category: "Auctions",
+      q: "Why might the Whatnot auction model not translate to Krayaa Phase 2?",
+      a: `Whatnot's success is built on <strong>scarcity</strong>: Pokemon cards, vintage sneakers, limited collectibles. Their beauty auctions are mostly discontinued shades and influencer-collab capsules — not standard SKUs.
+<ul>
+  <li>A COSRX Snail Mucin Essence is the same as every other COSRX Snail Mucin. Indian buyers won't bid for a commodity when they can buy it on Amazon instantly.</li>
+  <li>Whatnot took 6 years and $700M+ raised before beauty became a top category. They started in Funko Pops in 2019.</li>
+</ul>
+Auctions CAN work for Krayaa IF inventory is genuinely scarce: limited Korean drops, K-pop merch, pre-orders for unreleased launches, founder-curated exclusive bundles. Test auctions on 5–10 scarce SKUs in Phase 1 (via K-pop merch) rather than betting Phase 2 on it.`
+    }
+  ];
+
+  /* ─── Build Q&A ─────────────────────────────────────────── */
+  function buildQA() {
+    const container = document.getElementById('qa-container');
+    qaData.forEach((item, i) => {
+      const div = document.createElement('div');
+      div.className = 'qa-item';
+      div.innerHTML = `
+        <div class="qa-q" onclick="toggleQA(${i})">
+          <span class="qa-q-text">${item.q}</span>
+          <span class="qa-meta">
+            <span class="qa-category">${item.category}</span>
+            <span class="qa-chevron">▾</span>
+          </span>
+        </div>
+        <div class="qa-a">${item.a}</div>
+      `;
+      container.appendChild(div);
+    });
+  }
+
+  function toggleQA(index) {
+    const items = document.querySelectorAll('.qa-item');
+    const item = items[index];
+    const isOpen = item.classList.contains('open');
+    items.forEach(el => el.classList.remove('open'));
+    if (!isOpen) item.classList.add('open');
+  }
+
+  buildQA();
+</script>
+</body>
+</html>
